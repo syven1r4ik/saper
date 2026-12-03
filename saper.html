@@ -8,7 +8,6 @@
 			td {
 				width: 25px;
 				height: 25px;
-				background: grey;
 				text-align: center;
 			}
 		</style>
@@ -46,10 +45,20 @@
 			form.append(document.createElement("br"));
 			form.append(document.createElement("br"));
 
+			let gameDiv = document.createElement("div");
+			gameDiv.id = "game";
+			document.body.append(gameDiv);
+
 			let height;
 			let width;
 			let mines;
-			let isFirstClick = true;
+			let isFirstClick;
+			let startTime;
+			let gameTime;
+			let timerInterval;
+			let safeCells;
+			let openCells;
+			let isGameOver;
 			subm.onclick = () => {
 				if (
 					isNaN(inputh.value) ||
@@ -61,10 +70,16 @@
 				) {
 					alert("wpisz liczby!");
 				} else {
+					gameDiv.replaceChildren();
+					isFirstClick = true;
+					openCells = 0;
+					isGameOver = false;
 					height = parseInt(inputh.value);
 					width = parseInt(inputw.value);
 					mines = parseInt(inputm.value);
+					safeCells = height * width - mines;
 					genTable();
+					renderTimer();
 					renderTable();
 				}
 			};
@@ -77,24 +92,46 @@
 					}
 				}
 			}
+			function renderTimer() {
+				let timer = document.createElement("h2");
+				timer.id = "timer";
+				gameDiv.append(timer);
+				startTimer(timer);
+			}
+			function startTimer(timer) {
+				startTime = Date.now();
+				timerInterval = setInterval(() => {
+					let time = Date.now();
+					let diff = time - startTime;
+					timer.textContent = `Grasz: ${(diff / 1000).toFixed(2)}s`;
+				}, 10);
+			}
+			function endTimer() {
+				clearInterval(timerInterval);
+				gameTime = Date.now() - startTime;
+			}
 			function renderTable() {
 				let table = document.createElement("table");
 				table.border = 1;
-				document.body.append(table);
+				gameDiv.append(table);
 				for (let i = 0; i < height; i++) {
 					let row = document.createElement("tr");
 					table.append(row);
 					for (let j = 0; j < width; j++) {
 						let cell = document.createElement("td");
 						cell.id = `${i}_${j}`;
+						cell.style.backgroundImage = "url('img/klepa.PNG')";
+						cell.style.backgroundSize = "contain";
+						cell.style.backgroundRepeat = "no-repeat";
+						cell.style.backgroundPosition = "center";
 						cell.className = "cell";
 						cell.addEventListener("contextmenu", (event) => {
 							event.preventDefault();
 							toggleFlag(cell);
 						});
-						cell.onclick = () => {
+						cell.addEventListener("click", () => {
 							cellClick(cell);
-						};
+						});
 						row.append(cell);
 					}
 				}
@@ -103,10 +140,7 @@
 				for (let i = 0; i < mines; i++) {
 					let y = Math.floor(Math.random() * width);
 					let x = Math.floor(Math.random() * height);
-					while (
-						gameTable[x][y] == "B" ||
-						(x == safeX && y == safeY)
-					) {
+					while (gameTable[x][y] == "B" || (x == safeX && y == safeY)) {
 						y = Math.floor(Math.random() * width);
 						x = Math.floor(Math.random() * height);
 					}
@@ -140,15 +174,25 @@
 				}
 			}
 			function toggleFlag(cell) {
+				if (cell.classList.contains("open") || isGameOver) {
+					return;
+				}
 				if (cell.classList.contains("toggled")) {
-					cell.style.background = "grey";
+					cell.style.backgroundImage = "url('img/klepa.PNG')";
 					cell.classList.remove("toggled");
 				} else {
-					cell.style.background = "red";
+					cell.style.backgroundImage = "url('img/flaga.PNG')";
 					cell.classList.add("toggled");
 				}
 			}
 			function cellClick(cell) {
+				if (
+					cell.classList.contains("open") ||
+					cell.classList.contains("toggled") ||
+					isGameOver
+				) {
+					return;
+				}
 				let x = parseInt(cell.id.split("_")[0]);
 				let y = parseInt(cell.id.split("_")[1]);
 				if (isFirstClick) {
@@ -156,17 +200,18 @@
 					genNumbers();
 					isFirstClick = false;
 				}
-				if (cell.classList.contains("open")) {
-					return;
-				}
 				if (gameTable[x][y] == "B") {
-					gameEnd();
+					cell.style.backgroundImage = "url('img/bomb.PNG')";
+					gameTable[x][y]='b'
+					gameLost();
 				} else {
 					cell.style.background = "white";
 					cell.textContent = gameTable[x][y];
 					cell.classList.add("open");
+					openCells++;
 				}
 				if (gameTable[x][y] == 0) {
+					cell.textContent = "";
 					for (let i = -1; i < 2; i++) {
 						for (let j = -1; j < 2; j++) {
 							if (
@@ -177,15 +222,39 @@
 							) {
 								continue;
 							}
-							cellClick(
-								document.getElementById(`${x + i}_${y + j}`),
-							);
+							cellClick(document.getElementById(`${x + i}_${y + j}`));
+						}
+					}
+				}
+				if (openCells == safeCells) {
+					gameWin();
+				}
+			}
+			function revealTable(){
+				for(let i = 0; i<height; i++){
+					for(let j = 0; j<width; j++){
+						let cell = document.getElementById(`${i}_${j}`)
+						if(gameTable[i][j]=='B'){
+							cell.style.backgroundImage = "url('img/pbomb.PNG')"
 						}
 					}
 				}
 			}
-			function gameEnd() {
-				alert("YOU LOST");
+			function gameLost() {
+				isGameOver = true;
+				endTimer();
+				revealTable();
+				let gameResult = document.createElement("h2")
+				gameResult.textContent = "YOU LOST"
+				gameDiv.append(gameResult)
+			}
+			function gameWin() {
+				isGameOver = true;
+				endTimer();
+				revealTable();
+				let gameResult = document.createElement("h2")
+				gameResult.textContent = "YOU WON"
+				gameDiv.append(gameResult)
 			}
 		</script>
 	</body>
