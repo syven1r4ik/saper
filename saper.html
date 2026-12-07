@@ -4,50 +4,89 @@
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>Document</title>
-		<style>
-			td {
-				width: 25px;
-				height: 25px;
-				text-align: center;
-			}
-		</style>
+		<link rel="stylesheet" href="style.css" />
 	</head>
 	<body>
 		<script>
+			let logo = document.createElement("img");
+			logo.src = "img/logo.png";
+			logo.alt = "SaperOfTrzebinia";
+			logo.className = "logo";
+			document.body.append(logo);
+
+			const presets = [
+				{ name: "Łatwy (9x9)", w: 9, h: 9, m: 10 },
+				{ name: "Średni (16x16)", w: 16, h: 16, m: 40 },
+				{ name: "Trudny (30x16)", w: 30, h: 16, m: 99 },
+			];
+
+			let modeBar = document.createElement("div");
+			modeBar.className = "mode-bar";
+			document.body.append(modeBar);
+
 			let form = document.createElement("div");
+			form.className = "setup-panel hidden";
 			document.body.append(form);
 			let texth = document.createElement("p");
 			texth.textContent = "Height: ";
+			texth.className = "setup-label";
 			form.append(texth);
 			let inputh = document.createElement("input");
 			inputh.type = "text";
 			inputh.id = "h";
+			inputh.className = "setup-input";
 			form.append(inputh);
 			let textw = document.createElement("p");
 			textw.textContent = "Width: ";
+			textw.className = "setup-label";
 			form.append(textw);
 			let inputw = document.createElement("input");
 			inputw.type = "text";
 			inputw.id = "w";
+			inputw.className = "setup-input";
 			form.append(inputw);
 			let textm = document.createElement("p");
 			textm.textContent = "Mines: ";
+			textm.className = "setup-label";
 			form.append(textm);
 			let inputm = document.createElement("input");
 			inputm.type = "text";
 			inputm.id = "m";
+			inputm.className = "setup-input";
 			form.append(inputm);
-			form.append(document.createElement("br"));
-			form.append(document.createElement("br"));
 			let subm = document.createElement("button");
 			subm.textContent = "Submit";
+			subm.className = "btn-start";
 			form.append(subm);
-			form.append(document.createElement("br"));
-			form.append(document.createElement("br"));
 
 			let gameDiv = document.createElement("div");
 			gameDiv.id = "game";
+			gameDiv.className = "game-area";
 			document.body.append(gameDiv);
+
+			let recordsDiv = document.createElement("div");
+			recordsDiv.className = "records-panel";
+			document.body.append(recordsDiv);
+
+			presets.forEach((p) => {
+				let btn = document.createElement("button");
+				btn.textContent = p.name;
+				btn.className = "mode-btn";
+				btn.onclick = () => {
+					setActiveModeBtn(btn);
+					form.classList.add("hidden");
+					startGame(p.h, p.w, p.m);
+				};
+				modeBar.append(btn);
+			});
+			let customBtn = document.createElement("button");
+			customBtn.textContent = "Custom";
+			customBtn.className = "mode-btn";
+			customBtn.onclick = () => {
+				setActiveModeBtn(customBtn);
+				form.classList.remove("hidden");
+			};
+			modeBar.append(customBtn);
 
 			let height;
 			let width;
@@ -59,28 +98,37 @@
 			let safeCells;
 			let openCells;
 			let isGameOver;
+			function startGame(h, w, m) {
+				clearInterval(timerInterval);
+				gameDiv.replaceChildren();
+				isFirstClick = true;
+				openCells = 0;
+				isGameOver = false;
+				height = h;
+				width = w;
+				mines = m;
+				safeCells = height * width - mines;
+				genTable();
+				renderTimer();
+				renderTable();
+			}
+
 			subm.onclick = () => {
+				let h = parseInt(inputh.value);
+				let w = parseInt(inputw.value);
+				let m = parseInt(inputm.value);
 				if (
-					isNaN(inputh.value) ||
-					isNaN(inputw.value) ||
-					isNaN(inputm.value) ||
-					!inputh.value ||
-					!inputw.value ||
-					!inputm.value
+					isNaN(h) ||
+					isNaN(w) ||
+					isNaN(m) ||
+					h <= 0 ||
+					w <= 0 ||
+					m <= 0 ||
+					m >= h * w
 				) {
-					alert("wpisz liczby!");
+					alert("Wpisz poprawne liczby!");
 				} else {
-					gameDiv.replaceChildren();
-					isFirstClick = true;
-					openCells = 0;
-					isGameOver = false;
-					height = parseInt(inputh.value);
-					width = parseInt(inputw.value);
-					mines = parseInt(inputm.value);
-					safeCells = height * width - mines;
-					genTable();
-					renderTimer();
-					renderTable();
+					startGame(h, w, m);
 				}
 			};
 			let gameTable = [];
@@ -92,27 +140,145 @@
 					}
 				}
 			}
+			function setActiveModeBtn(activeBtn) {
+				document
+					.querySelectorAll(".mode-btn")
+					.forEach((b) => b.classList.remove("active"));
+				activeBtn.classList.add("active");
+			}
 			function renderTimer() {
 				let timer = document.createElement("h2");
 				timer.id = "timer";
+				timer.className = "game-timer";
 				gameDiv.append(timer);
 				startTimer(timer);
+			}
+			function formatTime(ms) {
+				let minutes = Math.floor(ms / 60000);
+				let seconds = Math.floor((ms % 60000) / 1000);
+				let millis = Math.floor(ms % 1000);
+				return (
+					String(minutes).padStart(2, "0") +
+					":" +
+					String(seconds).padStart(2, "0") +
+					"." +
+					String(millis).padStart(3, "0")
+				);
 			}
 			function startTimer(timer) {
 				startTime = Date.now();
 				timerInterval = setInterval(() => {
-					let time = Date.now();
-					let diff = time - startTime;
-					timer.textContent = `Grasz: ${(diff / 1000).toFixed(2)}s`;
+					let diff = Date.now() - startTime;
+					timer.textContent = `Grasz: ${formatTime(diff)}`;
 				}, 10);
 			}
 			function endTimer() {
 				clearInterval(timerInterval);
 				gameTime = Date.now() - startTime;
 			}
+			function getAllModesFromCookies() {
+				if (!document.cookie) return [];
+				let modes = [];
+				let cookies = document.cookie.split(";");
+				cookies.forEach((c) => {
+					let [name] = c.trim().split("=");
+					if (name.startsWith("saper_")) {
+						modes.push(name.replace("saper_", ""));
+					}
+				});
+				return modes;
+			}
+			function getRecordsFromCookie(modeKey) {
+				if (!document.cookie) return [];
+				let targetName = `saper_${modeKey}`;
+				let cookies = document.cookie.split(";");
+				for (let c of cookies) {
+					let [name, value] = c.trim().split("=");
+					if (name === targetName && value) {
+						try {
+							return JSON.parse(decodeURIComponent(value));
+						} catch {
+							return [];
+						}
+					}
+				}
+				return [];
+			}
+			function saveRecordsToCookie(modeKey, records) {
+				let value = encodeURIComponent(JSON.stringify(records));
+				document.cookie = `saper_${modeKey}=${value}; max-age=31536000; path=/`;
+			}
+			function handleWinRecord(timeMs) {
+				let modeKey = `${width}x${height}x${mines}`;
+				let records = getRecordsFromCookie(modeKey);
+
+				if (
+					records.length < 10 ||
+					timeMs < records[records.length - 1].time
+				) {
+					let nick = prompt("TOP 10! Podaj swój nick:") || "Anonim";
+					records.push({
+						nick: nick.trim() || "Anonim",
+						time: timeMs,
+					});
+					records.sort((a, b) => a.time - b.time);
+					records = records.slice(0, 10);
+					saveRecordsToCookie(modeKey, records);
+				}
+
+				renderRecordsPanel(modeKey);
+			}
+
+			function renderRecordsPanel(activeMode = null) {
+				recordsDiv.replaceChildren();
+
+				let title = document.createElement("h3");
+				title.className = "records-title";
+				title.textContent = "TOP 10 REKORDÓW";
+				recordsDiv.append(title);
+
+				let modes = getAllModesFromCookies();
+				if (modes.length === 0) {
+					let empty = document.createElement("p");
+					empty.className = "records-empty";
+					empty.textContent = "Brak zapisanych rekordów";
+					recordsDiv.append(empty);
+					return;
+				}
+
+				if (!activeMode || !modes.includes(activeMode)) {
+					activeMode = modes[0];
+				}
+
+				let tabs = document.createElement("div");
+				tabs.className = "records-tabs";
+				modes.forEach((mode) => {
+					let [w, h, m] = mode.split("x");
+					let tab = document.createElement("button");
+					tab.className =
+						"tab-btn" + (mode === activeMode ? " active" : "");
+					tab.textContent = `${w}x${h} (${m} min)`;
+					tab.onclick = () => renderRecordsPanel(mode);
+					tabs.append(tab);
+				});
+				recordsDiv.append(tabs);
+
+				let list = document.createElement("ul");
+				list.className = "records-list";
+				let records = getRecordsFromCookie(activeMode);
+
+				records.forEach((rec, index) => {
+					let li = document.createElement("li");
+					li.className = "record-item";
+					li.innerHTML = `<span>${index + 1}. ${rec.nick}</span><span>${formatTime(rec.time)}</span>`;
+					list.append(li);
+				});
+
+				recordsDiv.append(list);
+			}
 			function renderTable() {
 				let table = document.createElement("table");
-				table.border = 1;
+				table.className = "board";
 				gameDiv.append(table);
 				for (let i = 0; i < height; i++) {
 					let row = document.createElement("tr");
@@ -121,7 +287,7 @@
 						let cell = document.createElement("td");
 						cell.id = `${i}_${j}`;
 						cell.style.backgroundImage = "url('img/klepa.PNG')";
-						cell.style.backgroundSize = "contain";
+						cell.style.backgroundSize = "cover";
 						cell.style.backgroundRepeat = "no-repeat";
 						cell.style.backgroundPosition = "center";
 						cell.className = "cell";
@@ -140,7 +306,10 @@
 				for (let i = 0; i < mines; i++) {
 					let y = Math.floor(Math.random() * width);
 					let x = Math.floor(Math.random() * height);
-					while (gameTable[x][y] == "B" || (x == safeX && y == safeY)) {
+					while (
+						gameTable[x][y] == "B" ||
+						(x == safeX && y == safeY)
+					) {
 						y = Math.floor(Math.random() * width);
 						x = Math.floor(Math.random() * height);
 					}
@@ -202,10 +371,10 @@
 				}
 				if (gameTable[x][y] == "B") {
 					cell.style.backgroundImage = "url('img/bomb.PNG')";
-					gameTable[x][y]='b'
+					gameTable[x][y] = "b";
 					gameLost();
 				} else {
-					cell.style.background = "white";
+					cell.style.backgroundImage = "none";
 					cell.textContent = gameTable[x][y];
 					cell.classList.add("open");
 					openCells++;
@@ -222,20 +391,22 @@
 							) {
 								continue;
 							}
-							cellClick(document.getElementById(`${x + i}_${y + j}`));
+							cellClick(
+								document.getElementById(`${x + i}_${y + j}`),
+							);
 						}
 					}
 				}
-				if (openCells == safeCells) {
+				if (openCells == safeCells && !isGameOver) {
 					gameWin();
 				}
 			}
-			function revealTable(){
-				for(let i = 0; i<height; i++){
-					for(let j = 0; j<width; j++){
-						let cell = document.getElementById(`${i}_${j}`)
-						if(gameTable[i][j]=='B'){
-							cell.style.backgroundImage = "url('img/pbomb.PNG')"
+			function revealTable() {
+				for (let i = 0; i < height; i++) {
+					for (let j = 0; j < width; j++) {
+						let cell = document.getElementById(`${i}_${j}`);
+						if (gameTable[i][j] == "B") {
+							cell.style.backgroundImage = "url('img/pbomb.PNG')";
 						}
 					}
 				}
@@ -244,18 +415,22 @@
 				isGameOver = true;
 				endTimer();
 				revealTable();
-				let gameResult = document.createElement("h2")
-				gameResult.textContent = "YOU LOST"
-				gameDiv.append(gameResult)
+				let gameResult = document.createElement("h2");
+				gameResult.textContent = "YOU LOST";
+				gameResult.className = "result-msg result-lose";
+				gameDiv.append(gameResult);
 			}
 			function gameWin() {
 				isGameOver = true;
 				endTimer();
+				handleWinRecord(gameTime);
 				revealTable();
-				let gameResult = document.createElement("h2")
-				gameResult.textContent = "YOU WON"
-				gameDiv.append(gameResult)
+				let gameResult = document.createElement("h2");
+				gameResult.textContent = "YOU WON";
+				gameResult.className = "result-msg result-win";
+				gameDiv.append(gameResult);
 			}
+			renderRecordsPanel();
 		</script>
 	</body>
 </html>
